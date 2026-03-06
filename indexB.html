@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thai Dessert Classifier (CNN)</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+
+    <!-- Navbar / Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="chef-hat"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 leading-tight">Thai Dessert Vision</h1>
+                    <p class="text-xs text-slate-500 font-medium">CNN Classification Model</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8 space-y-12">
+        
+        <!-- Section 1: ตัวแยกประเภท (Classifier Area) -->
+        <section class="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+            <div class="p-8 md:p-12 text-center bg-gradient-to-b from-amber-50/50 to-white">
+                <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">ระบบแยกแยะขนมไทยอัจฉริยะ</h2>
+                <p class="text-slate-600 max-w-2xl mx-auto mb-8">
+                    อัปโหลดรูปภาพขนมไทยของคุณ ระบบประมวลผลด้วย Machine Learning (CNN) ของเราจะทำการวิเคราะห์ว่าเป็นขนมชนิดใด พร้อมแนะนำส่วนผสมให้คุณทราบทันที
+                </p>
+
+                <!-- อัปโหลดโซน (แสดงตอนแรก) -->
+                <div id="uploadZone" class="max-w-2xl mx-auto border-2 border-dashed border-amber-300 rounded-2xl bg-white p-10 hover:bg-amber-50 transition-colors cursor-pointer group">
+                    <div class="flex flex-col items-center justify-center gap-4">
+                        <div class="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                            <i data-lucide="upload-cloud" class="text-amber-600 w-10 h-10"></i>
+                        </div>
+                        <div>
+                            <p class="text-lg font-semibold text-slate-700">คลิกเพื่ออัปโหลดรูปภาพ หรือลากรูปมาวางที่นี่</p>
+                            <p class="text-sm text-slate-500 mt-1">รองรับไฟล์ JPG, PNG, WEBP</p>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" class="hidden" />
+                </div>
+
+                <!-- โซนแสดงรูปภาพและผลลัพธ์ (ซ่อนตอนแรก) -->
+                <div id="resultZone" class="max-w-4xl mx-auto hidden">
+                    <div class="grid md:grid-cols-2 gap-8 items-start text-left">
+                        
+                        <!-- รูปที่อัปโหลด -->
+                        <div class="flex flex-col gap-4">
+                            <div class="relative rounded-2xl overflow-hidden shadow-md bg-slate-100 aspect-square flex items-center justify-center border border-slate-200">
+                                <img id="previewImage" src="" alt="Preview" class="w-full h-full object-cover" />
+                                
+                                <!-- Overlay ตอนกำลังวิเคราะห์ -->
+                                <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex flex-col items-center justify-center text-white z-10">
+                                    <i data-lucide="loader-2" class="animate-spin mb-4 text-amber-400 w-12 h-12"></i>
+                                    <p class="text-lg font-medium animate-pulse">กำลังประมวลผลด้วยโมเดล CNN...</p>
+                                </div>
+                            </div>
+                            
+                            <!-- ปุ่มควบคุม -->
+                            <div id="controlButtons" class="flex gap-3">
+                                <button id="analyzeBtn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 px-6 rounded-xl transition-colors shadow-md shadow-amber-500/30 flex items-center justify-center gap-2">
+                                    <i data-lucide="search" class="w-5 h-5"></i> วิเคราะห์รูปภาพ
+                                </button>
+                                <button onclick="resetApp()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-3 px-4 rounded-xl transition-colors flex items-center justify-center" title="เปลี่ยนรูปภาพ">
+                                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ผลลัพธ์และส่วนผสม -->
+                        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm h-full flex flex-col justify-center">
+                            
+                            <!-- รอการวิเคราะห์ -->
+                            <div id="waitingState" class="text-center text-slate-400 flex flex-col items-center justify-center h-full min-h-[300px]">
+                                <i data-lucide="image" class="w-16 h-16 mb-4 opacity-20"></i>
+                                <p>รอการวิเคราะห์...</p>
+                                <p class="text-sm">คลิกปุ่ม "วิเคราะห์รูปภาพ" เพื่อดูผลลัพธ์</p>
+                            </div>
+
+                            <!-- โชว์ผลลัพธ์ -->
+                            <div id="successState" class="hidden animate-in fade-in duration-500">
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-100 text-green-700 text-sm font-semibold mb-4 border border-green-200">
+                                    <i data-lucide="check-circle" class="w-4 h-4"></i> วิเคราะห์สำเร็จ
+                                </div>
+                                
+                                <h3 class="text-sm text-slate-500 uppercase tracking-wider font-semibold mb-1">ผลลัพธ์จากโมเดล</h3>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span id="resEmoji" class="text-4xl"></span>
+                                    <h2 id="resNameThai" class="text-3xl font-bold text-slate-900"></h2>
+                                </div>
+                                <p id="resNameEng" class="text-slate-500 text-lg mb-4"></p>
+                                
+                                <div class="bg-slate-50 rounded-xl p-4 mb-6 flex justify-between items-center border border-slate-100">
+                                    <span class="text-slate-600 font-medium">ความแม่นยำ (Confidence)</span>
+                                    <span id="resConfidence" class="text-lg font-bold text-amber-600"></span>
+                                </div>
+
+                                <div>
+                                    <h3 class="flex items-center gap-2 text-lg font-bold text-slate-800 mb-3 border-b pb-2">
+                                        <i data-lucide="chef-hat" class="text-amber-500 w-5 h-5"></i> ส่วนผสมหลัก
+                                    </h3>
+                                    <ul id="resIngredients" class="space-y-2">
+                                        <!-- ส่วนผสมจะถูกเพิ่มที่นี่ผ่าน JS -->
+                                    </ul>
+                                </div>
+                                
+                                <button onclick="resetApp()" class="mt-8 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> ทดลองวิเคราะห์รูปใหม่อีกครั้ง
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: ขนมไทย 8 ชนิดที่รองรับ (Gallery) -->
+        <section>
+            <div class="flex items-center gap-3 mb-8">
+                <i data-lucide="info" class="text-amber-500 w-7 h-7"></i>
+                <h2 class="text-2xl font-bold text-slate-900">ขนมไทยทั้ง 8 ชนิดที่โมเดลรองรับ</h2>
+            </div>
+            
+            <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                <!-- ข้อมูลขนมจะถูก Render ที่นี่ผ่าน JS -->
+            </div>
+        </section>
+
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm mt-12">
+        <p>© 2026 Thai Dessert Classifier CNN Model. All rights reserved.</p>
+        <p class="mt-1">ออกแบบหน้าจอ (UI/UX) และพัฒนาเพื่อประกอบการประเมินผลโครงงาน</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // ข้อมูลขนมไทยทั้ง 8 ชนิด
+        const dessertClasses = [
+            { id: 1, nameThai: "ข้าวเหนียวมะม่วง", nameEng: "Mango Sticky Rice", emoji: "🥭", color: "bg-yellow-100 text-yellow-800", ingredients: ["ข้าวเหนียวมูน", "มะม่วงสุก", "หัวกะทิ", "น้ำตาลทราย", "เกลือป่น", "ถั่วทองคั่ว (สำหรับโรยหน้า)"] },
+            { id: 2, nameThai: "ขนมครก", nameEng: "Thai Coconut Pudding", emoji: "🥥", color: "bg-stone-100 text-stone-800", ingredients: ["แป้งข้าวเจ้า", "กะทิ", "น้ำตาลทราย", "เกลือ", "ต้นหอมซอย (หรือหน้าอื่นๆ เช่น ข้าวโพด เผือก)"] },
+            { id: 3, nameThai: "ฝอยทอง", nameEng: "Golden Egg Strips", emoji: "🍝", color: "bg-amber-100 text-amber-800", ingredients: ["ไข่เป็ดและไข่ไก่ (เน้นไข่แดง)", "น้ำตาลทราย", "น้ำเปล่า", "กลิ่นมะลิ (หรือดอกมะลิสำหรับลอยน้ำเชื่อม)"] },
+            { id: 4, nameThai: "ทองหยิบ", nameEng: "Flower-like Egg Yolk Tart", emoji: "🏵️", color: "bg-orange-100 text-orange-800", ingredients: ["ไข่เป็ดและไข่ไก่ (เฉพาะไข่แดง)", "น้ำตาลทราย", "น้ำลอยดอกมะลิ"] },
+            { id: 5, nameThai: "ทองหยอด", nameEng: "Golden Egg Yolks Drops", emoji: "💧", color: "bg-yellow-200 text-yellow-900", ingredients: ["ไข่เป็ดและไข่ไก่ (เฉพาะไข่แดง)", "แป้งทองหยอด (หรือแป้งข้าวเจ้า)", "น้ำตาลทราย", "น้ำลอยดอกมะลิ"] },
+            { id: 6, nameThai: "ลูกชุบ", nameEng: "Fruit Shaped Mung Bean Marzipan", emoji: "🍒", color: "bg-red-100 text-red-800", ingredients: ["ถั่วเขียวซีกเราะเปลือก", "น้ำตาลทราย", "กะทิ", "ผงวุ้น", "สีผสมอาหาร"] },
+            { id: 7, nameThai: "ขนมชั้น", nameEng: "Thai Layer Sweet Cake", emoji: "🍰", color: "bg-emerald-100 text-emerald-800", ingredients: ["แป้งมันสำปะหลัง", "แป้งท้าวยายม่อม", "แป้งข้าวเจ้า", "กะทิ", "น้ำตาลทราย", "น้ำใบเตยคั้นเข้มข้น"] },
+            { id: 8, nameThai: "ขนมตาล", nameEng: "Toddy Palm Cake", emoji: "🥮", color: "bg-yellow-100 text-amber-900", ingredients: ["เนื้อลูกตาลสุกหยี", "แป้งข้าวเจ้า", "กะทิ", "น้ำตาลทราย", "ผงฟู (หรือยีสต์)", "มะพร้าวทึนทึกขูดเส้น"] }
+        ];
+
+        // ตัวแปร DOM
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const resultZone = document.getElementById('resultZone');
+        const previewImage = document.getElementById('previewImage');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const controlButtons = document.getElementById('controlButtons');
+        const waitingState = document.getElementById('waitingState');
+        const successState = document.getElementById('successState');
+        const galleryGrid = document.getElementById('galleryGrid');
+        
+        let selectedFile = null;
+
+        // Render Icons
+        lucide.createIcons();
+
+        // Render แกลลอรี่ขนม 8 ชนิด
+        function renderGallery() {
+            let html = '';
+            dessertClasses.forEach(dessert => {
+                html += `
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:shadow-md transition-shadow flex flex-col items-center text-center group">
+                        <div class="w-20 h-20 rounded-full flex items-center justify-center text-4xl mb-4 group-hover:scale-110 transition-transform ${dessert.color}">
+                            ${dessert.emoji}
+                        </div>
+                        <h3 class="font-bold text-slate-800 text-lg mb-1">${dessert.nameThai}</h3>
+                        <p class="text-xs text-slate-500 mb-4">${dessert.nameEng}</p>
+                        <div class="mt-auto w-full pt-4 border-t border-slate-50 text-left">
+                            <p class="text-[10px] uppercase font-bold text-slate-400 mb-2">ส่วนผสมคร่าวๆ</p>
+                            <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                                ${dessert.ingredients.join(", ")}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            });
+            galleryGrid.innerHTML = html;
+        }
+
+        // จัดการเมื่ออัปโหลดไฟล์
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    uploadZone.classList.add('hidden');
+                    resultZone.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Events สำหรับ Upload Zone
+        uploadZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+        
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('bg-amber-50');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('bg-amber-50');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('bg-amber-50');
+            handleFile(e.dataTransfer.files[0]);
+        });
+
+        // รีเซ็ตแอป
+        function resetApp() {
+            selectedFile = null;
+            fileInput.value = '';
+            uploadZone.classList.remove('hidden');
+            resultZone.classList.add('hidden');
+            
+            // คืนค่า UI ให้เหมือนตอนแรก
+            loadingOverlay.classList.add('hidden');
+            controlButtons.classList.remove('hidden');
+            waitingState.classList.remove('hidden');
+            successState.classList.add('hidden');
+        }
+
+        // --------------------------------------------------------------------------------
+        // 🚀 ส่วนเชื่อมต่อโมเดล (จุดที่คุณต้องนำ API ไปใส่)
+        // --------------------------------------------------------------------------------
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // 1. แสดงหน้า Loading
+            loadingOverlay.classList.remove('hidden');
+            controlButtons.classList.add('hidden');
+
+            /*
+            =============================================================================
+            * โค้ดสำหรับเรียกใช้ Backend API ของคุณ (เช่น Flask API ที่รันโมเดล .pt)
+            * ให้ลบ setTimeout() ด้านล่างออก แล้วใช้โค้ดประมาณนี้แทน:
+            =============================================================================
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                // เปลี่ยน URL เป็น API ของคุณ เช่น http://localhost:5000/predict
+                const response = await fetch('YOUR_API_ENDPOINT_HERE', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                // ดึงข้อมูลขนมจาก Class ID ที่โมเดลทำนายได้
+                const predictedDessert = dessertClasses.find(d => d.nameEng === data.class_name); // ปรับตาม JSON ที่ backend รีเทิร์น
+                
+                showResult(predictedDessert, data.confidence);
+            } catch (error) {
+                console.error("Error analyzing image:", error);
+                alert("เกิดข้อผิดพลาดในการเชื่อมต่อโมเดล");
+                resetApp();
+            }
+            =============================================================================
+            */
+
+            // 2. โค้ดจำลองเวลาประมวลผล (Mockup) ลบออกเมื่อต่อ API จริง
+            setTimeout(() => {
+                const randomIndex = Math.floor(Math.random() * dessertClasses.length);
+                const mockDessert = dessertClasses[randomIndex];
+                const mockConfidence = (Math.random() * (99.9 - 85.0) + 85.0).toFixed(2);
+                
+                showResult(mockDessert, mockConfidence);
+            }, 2000);
+            
+        });
+
+        // ฟังก์ชันสำหรับแสดงผลลัพธ์
+        function showResult(dessert, confidence) {
+            // ปิด Loading
+            loadingOverlay.classList.add('hidden');
+            waitingState.classList.add('hidden');
+            
+            // แสดงผลลัพธ์
+            document.getElementById('resEmoji').innerText = dessert.emoji;
+            document.getElementById('resNameThai').innerText = dessert.nameThai;
+            document.getElementById('resNameEng').innerText = dessert.nameEng;
+            document.getElementById('resConfidence').innerText = `${confidence}%`;
+            
+            // Render ส่วนผสม
+            const ingHtml = dessert.ingredients.map(ing => `
+                <li class="flex items-start gap-2 text-slate-700">
+                    <div class="min-w-1.5 h-1.5 rounded-full bg-amber-400 mt-2"></div>
+                    <span>${ing}</span>
+                </li>
+            `).join('');
+            document.getElementById('resIngredients').innerHTML = ingHtml;
+
+            successState.classList.remove('hidden');
+            
+            // Re-render icons ในส่วนที่โผล่มาใหม่
+            lucide.createIcons();
+        }
+
+        // เริ่มต้นการทำงาน
+        renderGallery();
+
+    </script>
+</body>
+</html>
